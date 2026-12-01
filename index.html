@@ -1,4 +1,4 @@
-<!-- WEALTH.ME — v378 -->
+<!-- WEALTH.ME — v385 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -567,6 +567,11 @@ main{
   cursor:pointer;
 }
 .breakdown-row:last-child{border-bottom:none;}
+/* v382: share bar under each row; the row of the slice selected in the donut is tinted */
+.breakdown-row{flex-wrap:wrap;}
+.breakdown-bar{flex:0 0 100%;height:5px;border-radius:3px;background:color-mix(in srgb,var(--slate) 16%,transparent);margin:7px 0 1px 22px;max-width:calc(100% - 22px);overflow:hidden;}
+.breakdown-bar i{display:block;height:100%;border-radius:3px;}
+.breakdown-row.sel{background:color-mix(in srgb,#0A8FE8 9%,transparent);border-radius:10px;padding-left:8px;padding-right:8px;}
 .breakdown-left{display:flex;align-items:center;gap:10px;}
 .breakdown-swatch{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
 .breakdown-name{font-weight:600;font-size:14px;}
@@ -2766,6 +2771,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
 
       <div class="card" id="homeCashflowCard">
         <div class="card-title">Daily Cashflow<button type="button" class="cal-open-btn" id="homeCalendarBtn" title="Open calendar" aria-label="Open calendar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button></div>
+        <div id="cashflowKey" style="display:none;gap:16px;margin:2px 0 4px;"></div>
         <div class="chart-wrap"><canvas id="lineChart" role="img" aria-label="Daily cashflow chart for the selected month"></canvas></div>
         <!-- v324: Daily Expenses (was the Burn Rate card) now sits under the chart -->
         <div class="burn-strip in-card">
@@ -3008,8 +3014,8 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
           <span>Projection</span>
           <span class="muted" style="font-size:12px;font-family:'Inter',sans-serif;font-weight:500;">12-month trend</span>
         </div>
-        <div class="chart-wrap" style="height:220px;"><canvas id="moneyLineChart" role="img" aria-label="12-month cumulative investment projection chart"></canvas></div>
-        <div class="muted" id="moneyProjectionSummary" style="font-size:12px;line-height:1.45;margin-top:10px;display:none;"></div>
+        <div id="moneyProjectionHead"></div>
+        <div class="chart-wrap" style="height:130px;"><canvas id="moneyLineChart" role="img" aria-label="12-month projection: planned total compared with actual"></canvas></div>
       </div>
       <div class="card">
         <div class="card-title">
@@ -3103,7 +3109,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         <div id="refreshStatus" class="more-refresh-status"></div>
       </div>
 
-      <p class="muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterText">WealthMe · version 378</p>
+      <p class="muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterText">WealthMe · version 385</p>
     </section>
 
     <!-- ===== Settings Page (Subcategories, Debt Accounts) ===== -->
@@ -3151,7 +3157,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         </button>
       </div>
       <div class="desktop-only-block muted" id="refreshStatusDesktop" style="font-size:12px;margin-top:8px;text-align:center;min-height:18px;"></div>
-      <p class="desktop-only-block muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterTextDesktop">WealthMe · version 378</p>
+      <p class="desktop-only-block muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterTextDesktop">WealthMe · version 385</p>
     </section>
 
     <!-- ===== Privacy Page (Password) ===== -->
@@ -4113,7 +4119,8 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
           <span>Projection</span>
           <span class="muted" style="font-size:12px;font-family:'Inter',sans-serif;font-weight:500;">12-month trend</span>
         </div>
-        <div class="chart-wrap" style="height:220px;"><canvas id="accountDetailChart" role="img" aria-label="12-month projection chart for this investment account"></canvas></div>
+        <div id="accountProjectionHead"></div>
+        <div class="chart-wrap" style="height:130px;"><canvas id="accountDetailChart" role="img" aria-label="12-month projection for this investment account: planned total compared with actual"></canvas></div>
       </div>
       <div class="card-title" style="margin-bottom:8px;">Entries</div>
       <div class="segmented seg-sm" id="accountDetailSeg" role="group" aria-label="Entries: Planned or Actual">
@@ -4390,7 +4397,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
 // the "WEALTH.ME — vN" comment at the very top of this file. The Refresh
 // App button fetches the live file from GitHub and compares that comment's
 // number against this constant to detect whether an update is available.
-const APP_VERSION = 378;
+const APP_VERSION = 385;
 
 /* ---------- CATEGORY / SUBCATEGORY MAP ---------- */
 const CATEGORY_MAP = {
@@ -4686,6 +4693,8 @@ let detailSubcategory = CATEGORY_MAP.Income[0];
 
 let lineChartInstance = null;
 let donutChartInstance = null;
+let applyDonutSelection = function(){};   // set by renderDonutChart
+let donutSelSub = null;   // v382: subcategory selected by tapping its slice (null = show the total)
 let donutChartRows = []; // kept in sync with the donut's current slices, for the long-press handler below
 let detailTrendChartInstance = null;
 
@@ -4976,23 +4985,32 @@ function loadState(){
 
 /* ---------- SAMPLE DATA ---------- */
 function buildSampleData(){
+  // v385: the sample always covers the three months ending with the CURRENT month (two earlier months, then this one),
+  // so it shows up on Home straight away. In the current month, entries dated after today are planned (Open) and the rest are paid.
   const data = [];
-  const months = [
-    {y:2026, m:3}, {y:2026, m:4}, {y:2026, m:5} // Apr, May, Jun 2026 (0-indexed)
-  ];
+  const now = new Date();
+  const todayDay = now.getDate();
+  const months = [-2, -1, 0].map(k=>{
+    const d = new Date(now.getFullYear(), now.getMonth() + k, 1);
+    return {y: d.getFullYear(), m: d.getMonth(), idx: k + 2, cur: k === 0};
+  });
+  let curMonth = false;
   function add(date, category, subcategory, amount, status, notes, type){
-    const obj = {id: uid(), date, category, subcategory, amount, status, notes: notes||""};
+    let st = status;
+    if(curMonth && category !== "Capital") st = (Number(date.slice(8, 10)) > todayDay) ? "Open" : "Closed";
+    const obj = {id: uid(), date, category, subcategory, amount, status: st, notes: notes||""};
     if(category === "Expense"){ obj.type = type || "Other"; }
     data.push(obj);
   }
 
-  months.forEach(({y,m})=>{
+  months.forEach(({y,m,idx,cur})=>{
+    curMonth = cur;
     const mm = String(m+1).padStart(2,'0');
     // Income
     add(`${y}-${mm}-01`, "Income", "Salary & Paycheck", 4200, "Closed", "Monthly salary");
     add(`${y}-${mm}-15`, "Income", "Salary & Paycheck", 4200, "Closed", "Mid-month salary");
     add(`${y}-${mm}-05`, "Income", "Interests & Dividends", 35.5, "Closed", "Savings interest");
-    if(m === 5){ add(`${y}-${mm}-20`, "Income", "Bonus & Commissions", 600, "Open", "Q2 bonus"); }
+    if(cur){ add(`${y}-${mm}-20`, "Income", "Bonus & Commissions", 600, "Open", "Q2 bonus"); }
 
     // Expenses
     add(`${y}-${mm}-02`, "Expense", "Home", 1450, "Closed", "Rent", "Other");
@@ -5006,18 +5024,18 @@ function buildSampleData(){
     add(`${y}-${mm}-20`, "Expense", "Taxes", 950, "Closed", "Estimated income tax", "Other");
     add(`${y}-${mm}-22`, "Expense", "Life Insurance", 75, "Closed", "Monthly premium", "Financing");
     add(`${y}-${mm}-25`, "Expense", "Education", 50, "Open", "Online course", "Credit Card");
-    if(m===5){ add(`${y}-${mm}-28`, "Expense", "Travel", 480, "Open", "Flight booking", "Credit Card"); }
+    if(cur){ add(`${y}-${mm}-28`, "Expense", "Travel", 480, "Open", "Flight booking", "Credit Card"); }
 
     // Investment
     add(`${y}-${mm}-03`, "Investment", "Retirement", 500, "Closed", "401k contribution");
-    add(`${y}-${mm}-16`, "Investment", "Bonds & Stocks", 300, m===5?"Open":"Closed", "Index fund buy");
+    add(`${y}-${mm}-16`, "Investment", "Bonds & Stocks", 300, "Closed", "Index fund buy");
     add(`${y}-${mm}-20`, "Investment", "Emergency", 150, "Closed", "Emergency fund top-up");
-    if(m===5){ add(`${y}-${mm}-27`, "Investment", "Crypto", 100, "Open", "BTC DCA"); }
+    if(cur){ add(`${y}-${mm}-27`, "Investment", "Crypto", 100, "Open", "BTC DCA"); }
 
     // Capital (gains/losses snapshot, typically Closed and dated end of month-ish)
-    add(`${y}-${mm}-28`, "Capital", "Bonds & Stocks", m===3? 85 : (m===4? -40 : 120), "Closed", "Portfolio P&L");
-    add(`${y}-${mm}-28`, "Capital", "Crypto", m===3? -30 : (m===4? 60 : 45), "Closed", "Crypto P&L");
-    add(`${y}-${mm}-28`, "Capital", "Retirement", m===3? 60 : (m===4? 70 : 90), "Closed", "401k growth");
+    add(`${y}-${mm}-28`, "Capital", "Bonds & Stocks", idx===0? 85 : (idx===1? -40 : 120), "Closed", "Portfolio P&L");
+    add(`${y}-${mm}-28`, "Capital", "Crypto", idx===0? -30 : (idx===1? 60 : 45), "Closed", "Crypto P&L");
+    add(`${y}-${mm}-28`, "Capital", "Retirement", idx===0? 60 : (idx===1? 70 : 90), "Closed", "401k growth");
   });
 
   return data;
@@ -5769,6 +5787,7 @@ function renderDrillChart(monthlyAmounts, period){
     },
     options: {
       responsive:true, maintainAspectRatio:false,
+      layout:{ padding:{ top:16, right:4 } },
       plugins:{
         legend:{display:false},
         tooltip:{
@@ -5780,10 +5799,11 @@ function renderDrillChart(monthlyAmounts, period){
         }
       },
       scales: {
-        x: { grid:{display:false}, ticks:{font:{size:9}, color: chartColors().tick} },
+        x: { grid:{display:false}, ticks: monthChartXTicks(10) },
         y: { grid:{color: chartColors().grid}, ticks:{display:false} }
       }
-    }
+    },
+    plugins: [chartEndValuePlugin(fmtAxisShort)]
   });
 }
 
@@ -6225,7 +6245,7 @@ function renderMonthlyTrendChart(data){
         }
       },
       scales: {
-        x: { grid:{display:false}, ticks:{font:{size:9}, color: chartColors().tick} },
+        x: { grid:{display:false}, ticks: monthChartXTicks(10) },
         y: { grid:{color: chartColors().grid}, ticks:{display:false} }
       }
     }
@@ -6495,47 +6515,38 @@ function buildMoneyProjectionChart(ctx, sub){
   // index of the real current month among the 12 shown (-1 / 12+ = not shown)
   const todayIdx = (_now.getFullYear() - homeDate.getFullYear()) * 12 + (_now.getMonth() - homeDate.getMonth());
 
+  // v379: two lines only. "Actual" = invested + capital so far, "Plan" = everything planned. The headline above the chart
+  // (renderProjectionHead) carries the numbers; the chart only shows the shape, with the first/last month and the plan's end value.
+  const cc = chartColors();
   return new Chart(ctx, {
     type: 'line',
     data: {
       labels,
       datasets: [
         {
-          label: 'Invested (actual)',
-          data: investedData,
-          borderColor: '#D4A24E',
-          backgroundColor: 'transparent',
-          fill: false,
-          tension: 0.35,
-          pointRadius: 0,
-          pointHoverRadius: 5,
-          pointHoverBackgroundColor: '#D4A24E',
-          borderWidth: 2
-        },
-        {
-          label: 'Invested + Capital (actual)',
-          data: netData,
-          borderColor: '#2FBF8F',
-          backgroundColor: skinGradientFill('#2FBF8F', 0.28),
-          fill: true,
-          tension: 0.35,
-          pointRadius: 0,
-          pointHoverRadius: 5,
-          pointHoverBackgroundColor: '#2FBF8F',
-          borderWidth: 2.5
-        },
-        {
-          label: 'Planned total',
+          label: 'Plan',
           data: plannedData,
           borderColor: '#5C6B7A',
           backgroundColor: 'transparent',
           fill: false,
           tension: 0.35,
           pointRadius: 0,
-          pointHoverRadius: 5,
+          pointHoverRadius: 4,
           pointHoverBackgroundColor: '#5C6B7A',
           borderWidth: 2,
           borderDash: [5, 4]
+        },
+        {
+          label: 'Actual',
+          data: netData,
+          borderColor: '#2FBF8F',
+          backgroundColor: skinGradientFill('#2FBF8F', 0.28),
+          fill: true,
+          tension: 0.35,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          pointHoverBackgroundColor: '#2FBF8F',
+          borderWidth: 2.5
         }
       ]
     },
@@ -6543,28 +6554,24 @@ function buildMoneyProjectionChart(ctx, sub){
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 18, right: 4 } },
       plugins: {
-        legend: {
-          display: true,
-          position: 'bottom',
-          labels: { font: { size: 11, family: "'Inter', sans-serif" }, color: chartColors().tick, boxWidth: 12, padding: 12 }
-        },
+        legend: { display: false },
         tooltip: {
-          backgroundColor: chartColors().tooltipBg,
-          titleColor: chartColors().tooltipText,
-          bodyColor: chartColors().tooltipText,
+          backgroundColor: cc.tooltipBg,
+          titleColor: cc.tooltipText,
+          bodyColor: cc.tooltipText,
           callbacks: {
-            label: (ctx) => `${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}`
+            label: (c) => `${c.dataset.label}: ${fmtMoney(c.parsed.y)}`
           }
         }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { font: { size: 10 }, color: chartColors().tick } },
-        y: { grid: { color: chartColors().grid }, border: { display: false },
-             ticks: { maxTicksLimit: 4, padding: 6, font: { size: 10 }, color: chartColors().tick, callback: (v)=> fmtAxisShort(v) } }
+        x: { grid: { display: false }, border: { display: false }, ticks: monthChartXTicks(10) },
+        y: { display: false, beginAtZero: true, grace: '6%' }
       }
     },
-    plugins: [moneyTodayMarkerPlugin(todayIdx)]
+    plugins: [moneyTodayMarkerPlugin(todayIdx), moneyProjectionMarksPlugin(todayIdx)]
   });
 }
 
@@ -6587,11 +6594,59 @@ function moneyTodayMarkerPlugin(idx){
       const c = chart.ctx;
       c.save();
       c.strokeStyle = chartColors().tick; c.globalAlpha = 0.7; c.lineWidth = 1; c.setLineDash([3, 3]);
-      c.beginPath(); c.moveTo(x, area.top + 12); c.lineTo(x, area.bottom); c.stroke();
+      c.beginPath(); c.moveTo(x, area.top - 2); c.lineTo(x, area.bottom); c.stroke();
       c.setLineDash([]); c.globalAlpha = 1;
       c.fillStyle = chartColors().tick; c.font = "600 10px 'Inter', sans-serif"; c.textBaseline = 'top';
       c.textAlign = idx === 0 ? 'left' : idx === 11 ? 'right' : 'center';
-      c.fillText('Today', x, area.top);
+      c.fillText('Today', x, area.top - 15);
+      c.restore();
+    }
+  };
+}
+
+// v380: shared look for the monthly charts — only the first and last month are named, and line charts mark their last value.
+function monthChartXTicks(size){
+  return { autoSkip: false, maxRotation: 0, align: 'inner', font: { size: size || 10 }, color: chartColors().tick,
+           callback: function(val, i, ticks){ return (i === 0 || i === ticks.length - 1) ? this.getLabelForValue(val) : ''; } };
+}
+function chartEndValuePlugin(fmt){
+  return {
+    id: 'endValue',
+    afterDatasetsDraw(chart){
+      try{
+        const meta = chart.getDatasetMeta(0), pts = meta.data, ds = chart.data.datasets[0];
+        if(!pts || !pts.length || !ds) return;
+        const pt = pts[pts.length - 1], v = ds.data[ds.data.length - 1], prev = ds.data.length > 1 ? ds.data[ds.data.length - 2] : v;
+        if(!pt || v === null || v === undefined || !isFinite(v)) return;
+        const c = chart.ctx, area = chart.chartArea;
+        const below = v < prev && pt.y + 18 < area.bottom;        // falling into the last point: write the value under it, out of the line's way
+        c.save();
+        c.fillStyle = chartColors().tick; c.font = "700 10.5px 'Inter', sans-serif"; c.textAlign = 'right';
+        c.textBaseline = below ? 'top' : 'bottom';
+        c.fillText(fmt(v), Math.min(pt.x, area.right) - 2, below ? pt.y + 6 : pt.y - 6);
+        c.restore();
+      }catch(e){}
+    }
+  };
+}
+
+// v379: a dot on the Actual line at today, and the Plan's end value above its last point
+function moneyProjectionMarksPlugin(todayIdx){
+  return {
+    id: 'projectionMarks',
+    afterDatasetsDraw(chart){
+      const xs = chart.scales && chart.scales.x, ys = chart.scales && chart.scales.y, ds = chart.data && chart.data.datasets;
+      if(!xs || !ys || !ds || ds.length < 2) return;
+      const c = chart.ctx, last = ds[0].data.length - 1;
+      c.save();
+      if(todayIdx >= 0 && todayIdx <= last){
+        let bg = '#fff';
+        try{ const card = chart.canvas.closest('.card'); if(card) bg = getComputedStyle(card).backgroundColor || bg; }catch(e){}
+        c.beginPath(); c.arc(xs.getPixelForValue(todayIdx), ys.getPixelForValue(ds[1].data[todayIdx]), 4, 0, Math.PI * 2);
+        c.fillStyle = '#2FBF8F'; c.fill(); c.lineWidth = 2; c.strokeStyle = bg; c.stroke();
+      }
+      c.fillStyle = chartColors().tick; c.font = "700 10.5px 'Inter', sans-serif"; c.textAlign = 'right'; c.textBaseline = 'bottom';
+      c.fillText(fmtAxisShort(ds[0].data[last]), xs.getPixelForValue(last) - 2, ys.getPixelForValue(ds[0].data[last]) - 6);
       c.restore();
     }
   };
@@ -6602,23 +6657,40 @@ function renderMoneyLineChart(){
   if(!ctx) return;
   if(moneyLineChartInstance){ moneyLineChartInstance.destroy(); moneyLineChartInstance = null; }
   moneyLineChartInstance = buildMoneyProjectionChart(ctx);
-  renderMoneyProjectionSummary(moneyLineChartInstance);
+  renderProjectionHead(moneyLineChartInstance, 'moneyProjectionHead');
 }
-// v330: one-line takeaway under the chart: planned vs actual at the end of the 12 months
-function renderMoneyProjectionSummary(chart){
-  const el = document.getElementById('moneyProjectionSummary');
+// v379: answer first — what is still to go, against the plan, with a progress bar. Used on the Money page and in the account popup.
+function renderProjectionHead(chart, elId){
+  const el = document.getElementById(elId);
   if(!el) return;
   try{
     const ds = chart.data.datasets, labels = chart.data.labels, last = labels.length - 1;
-    const actual = ds.find(x=> x.label === 'Invested + Capital (actual)').data[last];
-    const planned = ds.find(x=> x.label === 'Planned total').data[last];
-    if(!isFinite(actual) || !isFinite(planned) || (actual === 0 && planned === 0)){ el.style.display = 'none'; return; }
-    const gap = planned - actual;
-    const gapTxt = Math.abs(gap) < 0.005 ? 'on plan' : gap > 0 ? fmtMoney(gap) + ' to go' : fmtMoney(-gap) + ' ahead';
+    const plan = ds.find(x=> x.label === 'Plan').data[last];
+    const actual = ds.find(x=> x.label === 'Actual').data[last];
+    if(!isFinite(plan) || !isFinite(actual) || (plan === 0 && actual === 0)){
+      el.innerHTML = '<div class="muted" style="font-size:12.5px;margin:2px 0 6px;">No investments planned in the next 12 months.</div>';
+      return;
+    }
     const endMonth = new Date(homeDate.getFullYear(), homeDate.getMonth() + last, 1).toLocaleString(undefined, {month:'short', year:'numeric'});
-    el.textContent = 'By ' + endMonth + ': planned ' + fmtMoney(planned) + ' \u00b7 actual so far ' + fmtMoney(actual) + ' (' + gapTxt + ')';
-    el.style.display = '';
-  }catch(e){ el.style.display = 'none'; }
+    const gap = plan - actual;
+    let big, bigColor = 'inherit', unit, sub, pctTxt = '', pct = 0;
+    if(plan <= 0){
+      big = fmtMoney(actual); unit = 'invested so far'; sub = 'No plan set for the next 12 months';
+    }else{
+      pct = Math.max(0, Math.min(100, Math.round(actual / plan * 100)));
+      sub = 'of ' + fmtMoney(plan) + ' planned by ' + endMonth;
+      pctTxt = pct + '% of the plan reached \u00b7 ' + fmtMoney(actual) + ' so far';
+      if(Math.abs(gap) < 0.005){ big = 'On plan'; unit = ''; bigColor = 'var(--sage)'; }
+      else if(gap > 0){ big = fmtMoney(gap); unit = 'to go'; }
+      else { big = fmtMoney(-gap); unit = 'ahead'; bigColor = 'var(--sage)'; }
+    }
+    el.innerHTML =
+      '<div style="font-size:26px;font-weight:700;letter-spacing:-.01em;margin-top:2px;color:' + bigColor + ';">' + big +
+        (unit ? ' <span class="muted" style="font-size:14px;font-weight:600;">' + unit + '</span>' : '') + '</div>' +
+      '<div class="muted" style="font-size:12.5px;margin:2px 0 ' + (pctTxt ? '10' : '8') + 'px;">' + sub + '</div>' +
+      (pctTxt ? '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+                '<div class="muted" style="font-size:12px;margin:6px 0 10px;">' + pctTxt + '</div>' : '');
+  }catch(e){ el.innerHTML = ''; }
 }
 
 // Net Worth = (cumulative Closed Investment + all-time Capital), plus
@@ -6695,6 +6767,7 @@ function renderNetWorthChart(){
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 16, right: 4 } },
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -6707,10 +6780,11 @@ function renderNetWorthChart(){
         }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { font: { size: 10 }, color: chartColors().tick } },
+        x: { grid: { display: false }, ticks: monthChartXTicks(10) },
         y: { grid: { color: chartColors().grid }, ticks: { display: false } }
       }
-    }
+    },
+    plugins: [chartEndValuePlugin(fmtAxisShort)]
   });
 }
 
@@ -6862,6 +6936,7 @@ function openAccountDetail(sub){
   // draw once the popup is showing, so the chart measures its real width
   if(accountDetailChartInstance){ accountDetailChartInstance.destroy(); accountDetailChartInstance = null; }
   accountDetailChartInstance = buildMoneyProjectionChart(document.getElementById('accountDetailChart'), sub);
+  renderProjectionHead(accountDetailChartInstance, 'accountProjectionHead');
 }
 function closeAccountDetail(){
   _adSub = null;
@@ -10465,6 +10540,14 @@ function calChangeMonth(delta){
   calDate = new Date(calDate.getFullYear(), calDate.getMonth() + delta, 1);
   renderCalendar();
 }
+// v381: open the calendar on a chosen day (tapping a day on the Daily Cashflow chart twice)
+function openCalendarOnDay(dateStr){
+  const d = parseLocalDate(dateStr);
+  calDate = new Date(d.getFullYear(), d.getMonth(), 1);
+  calSelectedDate = dateStr;
+  renderCalendar();
+  document.getElementById('calendarModalOverlay').classList.add('active');
+}
 // monthDate (a Date) picks the month to show; otherwise the Home month.
 function openCalendarModal(monthDate){
   const base = (monthDate instanceof Date) ? monthDate : homeDate;
@@ -11120,6 +11203,7 @@ document.getElementById('resetDataBtn').addEventListener('click', ()=>{
     guardedByRestorePoint('Reset to Sample Data', ()=>{
       nextId = 1;
       entries = buildSampleData();
+      { const t = new Date(); homeDate = new Date(t.getFullYear(), t.getMonth(), 1); }   // v385: show the current month, where the sample ends
       SETTINGS = {taxRate:0, netAdj:0, expAdj:0, invAdj:0, balAdj:0};
       saveState();
       showToast('Sample data restored');
@@ -12406,6 +12490,7 @@ function renderDetailTrendChart(){
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false, axis: 'x' },
+      layout: { padding: { top: 16, right: 4 } },
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -12432,10 +12517,11 @@ function renderDetailTrendChart(){
         }
       },
       scales: {
-        x: { grid:{ display:false }, ticks:{ font:{ size:10 }, color: chartColors().tick } },
+        x: { grid:{ display:false }, ticks: monthChartXTicks(10) },
         y: { grid:{ color: chartColors().grid }, ticks:{ display:false } }
       }
-    }
+    },
+    plugins: [chartEndValuePlugin(v => v.toFixed(1) + '%')]
   });
 }
 
@@ -13219,6 +13305,7 @@ function renderHomeExpenseBudgetBar(){
   // v321: over-budget subcategory chips removed from this card (Breakdown still marks them)
 }
 
+let _cashflowTap = {idx: -1, at: 0};   // v381: last day tapped on the Daily Cashflow chart
 function renderLineChart(){
   const {labels, values} = computeDailyCashflow(homeDate);
   const ctx = document.getElementById('lineChart');
@@ -13234,6 +13321,57 @@ function renderLineChart(){
   const todayIndex = (now.getFullYear() === homeDate.getFullYear() && now.getMonth() === homeDate.getMonth())
     ? now.getDate() - 1   // labels are 1-based days; index is 0-based
     : -1;
+
+  // v381: from today on the line is dashed (planned); a past month is all solid, a future month all dashed
+  const monthDiff = (homeDate.getFullYear() - now.getFullYear()) * 12 + homeDate.getMonth() - now.getMonth();
+  const splitIdx = monthDiff === 0 ? todayIndex : (monthDiff > 0 ? 0 : Infinity);
+  const monthShort = homeDate.toLocaleString(undefined, {month:'short'});
+  const monthKey = homeDate.getFullYear() + '-' + String(homeDate.getMonth() + 1).padStart(2, '0');
+  const keyEl = document.getElementById('cashflowKey');
+  if(keyEl){
+    const kc = chartColors().tick, kb = skinBrandLine();
+    const item = (dash, t)=> `<span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:${kc};"><span style="width:16px;height:0;border-top:2.5px ${dash ? 'dashed' : 'solid'} ${kb};display:inline-block;"></span>${t}</span>`;
+    keyEl.innerHTML = item(false, 'Past') + item(true, 'Planned');
+    keyEl.style.display = monthDiff === 0 ? 'flex' : 'none';
+  }
+
+  // lowest balance of the month, with a zero line when the balance dips below zero
+  const lowPlugin = {
+    id: 'cashflowLow',
+    afterDatasetsDraw(chart){
+      try{
+        const pts = chart.getDatasetMeta(0).data, n = values.length;
+        if(!pts || n < 2) return;
+        let mi = 0, ma = 0;
+        values.forEach((v, i)=>{ if(v < values[mi]) mi = i; if(v > values[ma]) ma = i; });
+        if(values[mi] === values[ma]) return;                       // flat month: nothing to mark
+        const c = chart.ctx, area = chart.chartArea, RED = '#C1583F';
+        c.save();
+        if(values[mi] < 0 && chart.scales && chart.scales.y){
+          const zy = chart.scales.y.getPixelForValue(0);
+          c.beginPath(); c.moveTo(area.left, zy); c.lineTo(area.right, zy); c.strokeStyle = 'rgba(193,88,63,0.55)'; c.lineWidth = 1; c.setLineDash([4, 4]); c.stroke(); c.setLineDash([]);
+        }
+        if(mi === n - 1){ c.restore(); return; }                    // the month ends at its lowest: the end value already says it
+        const pt = pts[mi]; if(!pt) { c.restore(); return; }
+        let bg = '#fff'; try{ const card = chart.canvas.closest('.card'); if(card) bg = getComputedStyle(card).backgroundColor || bg; }catch(e){}
+        c.beginPath(); c.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2); c.fillStyle = RED; c.fill(); c.lineWidth = 2; c.strokeStyle = bg; c.stroke();
+        const txt = 'Low ' + fmtMoney(values[mi]) + ' \u00b7 ' + monthShort + ' ' + (mi + 1);
+        c.font = "700 11px 'Inter', sans-serif";
+        const w = c.measureText(txt).width + 20, h = 20;
+        let x, y;
+        if(pt.x > area.right - 60){                                  // low point near the month's end: write it left of the dot, clear of the end value
+          x = pt.x - w - 4; y = (pt.y + 9 + h <= area.bottom) ? pt.y + 9 : pt.y - 9 - h;
+        }else{
+          x = Math.max(area.left, Math.min(pt.x - w / 2, area.right - w));
+          y = (pt.y + 9 + h <= area.bottom) ? pt.y + 9 : pt.y - 9 - h;   // below the dot, or above it when there is no room
+        }
+        c.fillStyle = 'rgba(193,88,63,0.16)';
+        c.beginPath(); if(c.roundRect){ c.roundRect(x, y, w, h, 10); } else { c.rect(x, y, w, h); } c.fill();
+        c.fillStyle = RED; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + h / 2 + 0.5);
+        c.restore();
+      }catch(e){}
+    }
+  };
 
   const todayLinePlugin = {
     id: 'todayLine',
@@ -13251,6 +13389,10 @@ function renderLineChart(){
       c.strokeStyle = 'rgba(193,88,63,0.55)'; // terracotta, semi-transparent
       c.setLineDash([3, 3]);
       c.stroke();
+      c.setLineDash([]);
+      // v381: a dot where the line meets Today
+      let bg = '#fff'; try{ const card = chart.canvas.closest('.card'); if(card) bg = getComputedStyle(card).backgroundColor || bg; }catch(e){}
+      c.beginPath(); c.arc(point.x, point.y, 4, 0, Math.PI * 2); c.fillStyle = skinBrandLine(); c.fill(); c.lineWidth = 2; c.strokeStyle = bg; c.stroke();
       c.restore();
     }
   };
@@ -13282,8 +13424,10 @@ function renderLineChart(){
           backgroundColor: (ctx) => {
             const y0 = ctx.p0.parsed.y;
             const y1 = ctx.p1.parsed.y;
-            return (y0 < 0 || y1 < 0) ? 'rgba(193,88,63,0.12)' : hexToRgba(skinBrandLine(), 0.14);
-          }
+            const planned = ctx.p0DataIndex >= splitIdx;
+            return (y0 < 0 || y1 < 0) ? 'rgba(193,88,63,' + (planned ? 0.06 : 0.12) + ')' : hexToRgba(skinBrandLine(), planned ? 0.06 : 0.14);
+          },
+          borderDash: (ctx) => (ctx.p0DataIndex >= splitIdx) ? [6, 5] : undefined
         }
       }]
     },
@@ -13295,6 +13439,20 @@ function renderLineChart(){
         intersect: false,
         axis: 'x'
       },
+      onClick: (evt, els, chart) => {
+        try{
+          const hit = (els && els.length) ? els : chart.getElementsAtEventForMode(evt, 'index', {intersect:false, axis:'x'}, false);
+          if(!hit || !hit.length) return;
+          const idx = hit[0].index, nowMs = Date.now();
+          if(_cashflowTap.idx === idx && nowMs - _cashflowTap.at < 8000 && monthKey){
+            _cashflowTap = {idx: -1, at: 0};
+            openCalendarOnDay(monthKey + '-' + String(idx + 1).padStart(2, '0'));
+          }else{
+            _cashflowTap = {idx, at: nowMs};
+          }
+        }catch(e){}
+      },
+      layout: { padding: { top: 16, right: 4 } },
       plugins: {
         legend: {display: false},
         tooltip: {
@@ -13306,18 +13464,23 @@ function renderLineChart(){
           padding: 10,
           cornerRadius: 8,
           displayColors: false,
+          footerFont: {family:"'Inter', sans-serif", size:11, weight:'500'},
+          footerColor: 'rgba(255,255,255,0.7)',
+          footerMarginTop: 6,
           callbacks:{
-            title: (items) => 'Day ' + items[0].label,
-            label: (ctx)   => fmtMoney(ctx.parsed.y)
+            title: (items) => monthShort + ' ' + items[0].label + ' \u00b7 ' + fmtMoney(items[0].parsed.y),
+            label: () => [],            // v384: no list of movements, only the day and its balance in the title
+            footer: () => 'Tap again to open this day'
           }
         }
       },
       scales: {
-        x: {grid:{display:false}, ticks:{maxTicksLimit:8, font:{size:10}, color: chartColors().tick}},
-        y: {grid:{color: chartColors().grid}, ticks:{display:false}}
+        x: {grid:{display:false}, ticks:{autoSkip:false, maxRotation:0, align:'inner', font:{size:10}, color: chartColors().tick,
+              callback: function(val, i, ticks){ const d = i + 1, last = ticks.length; return (d === 1 || d === 8 || d === 15 || d === 22 || d === last) ? String(d) : ''; }}},
+        y: {grace:'12%', grid:{color: chartColors().grid}, ticks:{display:false}}
       }
     },
-    plugins: [todayLinePlugin]
+    plugins: [todayLinePlugin, lowPlugin, chartEndValuePlugin(fmtAxisShort)]
   });
 }
 
@@ -13327,6 +13490,7 @@ function renderDonutChart(){
   const ctx = document.getElementById('donutChart');
   if(donutChartInstance){ donutChartInstance.destroy(); }
 
+  if(!rows.some(r=> r.subcategory === donutSelSub)) donutSelSub = null;
   if(rows.length === 0){
     document.getElementById('donutBreakdownList').innerHTML = '<div class="empty-state"><div class="big">∅</div>No ' + donutCategory.toLowerCase() + ' entries this month.</div>';
     donutChartInstance = new Chart(ctx, {
@@ -13347,18 +13511,42 @@ function renderDonutChart(){
       const {ctx, chartArea} = chart;
       const cx = (chartArea.left + chartArea.right) / 2;
       const cy = (chartArea.top + chartArea.bottom) / 2;
+      const sel = rows.find(r=> r.subcategory === donutSelSub);
+      const maxW = (chartArea.right - chartArea.left) * 0.52;
+      const fit = (txt)=>{ let t = txt; while(t.length > 3 && ctx.measureText(t).width > maxW) t = t.slice(0, -2); return t === txt ? t : t.replace(/\s+$/, '') + '\u2026'; };
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = "800 18px 'Inter', sans-serif";
-      ctx.fillStyle = chartColors().lineColor;
-      ctx.fillText(fmtMoney(donutTotal), cx, cy - 8);
-      ctx.font = "700 10px 'Inter', sans-serif";
-      ctx.fillStyle = chartColors().tick;
-      ctx.fillText(donutCategory.toUpperCase(), cx, cy + 12);
+      if(!sel){
+        ctx.font = "800 18px 'Inter', sans-serif";
+        ctx.fillStyle = chartColors().lineColor;
+        ctx.fillText(fmtMoney(donutTotal), cx, cy - 8);
+        ctx.font = "700 10px 'Inter', sans-serif";
+        ctx.fillStyle = chartColors().tick;
+        ctx.fillText(donutCategory.toUpperCase(), cx, cy + 12);
+      }else{
+        // v382/v383: the tapped slice — its amount, its name and its share of net
+        const sub = sel.pct.toFixed(1) + '% of net', subColor = chartColors().tick;
+        ctx.font = "800 17px 'Inter', sans-serif";
+        ctx.fillStyle = chartColors().lineColor;
+        ctx.fillText(fmtMoney(sel.amount), cx, cy - 12);
+        ctx.font = "700 10px 'Inter', sans-serif";
+        ctx.fillStyle = chartColors().tick;
+        ctx.fillText(fit(sel.subcategory.toUpperCase()), cx, cy + 6);
+        ctx.font = "700 10.5px 'Inter', sans-serif";
+        ctx.fillStyle = subColor;
+        ctx.fillText(sub, cx, cy + 21);
+      }
       ctx.restore();
     }
   };
+
+  // slice colours: everything except the selected slice fades while one is selected
+  const sliceColors = ()=> rows.map((_,i)=>{
+    const c = PALETTE[i % PALETTE.length];
+    return (donutSelSub && rows[i].subcategory !== donutSelSub) ? hexToRgba(c, 0.32) : c;
+  });
+  const sliceOffsets = ()=> rows.map(r=> r.subcategory === donutSelSub ? 7 : 0);
 
   donutChartInstance = new Chart(ctx, {
     type: 'doughnut',
@@ -13366,7 +13554,8 @@ function renderDonutChart(){
       labels: rows.map(r=>r.subcategory),
       datasets: [{
         data: rows.map(r=>Math.abs(r.amount)),
-        backgroundColor: rows.map((_,i)=>PALETTE[i % PALETTE.length]),
+        backgroundColor: sliceColors(),
+        offset: sliceOffsets(),
         borderWidth: 0,
         borderRadius: 7,
         spacing: 3,
@@ -13379,49 +13568,61 @@ function renderDonutChart(){
       cutout:'68%',
       plugins:{
         legend:{display:false},
-        tooltip:{
-          backgroundColor: chartColors().tooltipBg,
-          titleColor: chartColors().tooltipText,
-          bodyColor: chartColors().tooltipText,
-          callbacks:{
-            label: (ctx)=>{
-              const row = rows[ctx.dataIndex];
-              const lines = [`${row.subcategory}: ${fmtMoney(row.amount)} (${row.pct.toFixed(1)}% of net)`];
-              if(donutCategory === 'Expense'){
-                const target = homeBudgetTarget(row.subcategory);
-                if(target > 0){
-                  lines.push(`Budget: ${fmtMoney(target)} \u00b7 ${(row.amount / target * 100).toFixed(0)}% used`);
-                }
-              }
-              return lines;
-            }
-          }
-        }
+        tooltip:{ enabled:false }          // v382: the centre of the donut now shows the tapped slice instead
+      },
+      // v382: a tap on a slice selects it (nothing opens); a tap anywhere else clears it. Opening Detail is still
+      // the long-press handler wired once, below, or a tap on a row of the list.
+      onClick: (evt, els, chart) => {
+        try{
+          const hit = (els && els.length) ? els : chart.getElementsAtEventForMode(evt, 'nearest', {intersect:true}, false);
+          const idx = (hit && hit.length) ? hit[0].index : -1;
+          const sub = idx >= 0 ? rows[idx].subcategory : null;
+          donutSelSub = (sub && sub !== donutSelSub) ? sub : null;
+          applyDonutSelection();
+        }catch(e){}
       }
-      // No onClick here on purpose — a plain tap/click no longer opens
-      // Detail (too easy to trigger by accident); see the long-press
-      // handler wired once, below, which is what opens it now.
     },
     plugins: [donutCenterTextPlugin]
   });
 
-  // breakdown list
+  // breakdown list (v382: each row has a bar showing its size against the biggest row)
+  const maxRowAmt = Math.max(...rows.map(r=> Math.abs(r.amount)));
+  // v383: on the Expense tab each row says how much of its budget is used; rows without a budget (and the Income / Investment tabs) keep "% of net"
+  const rowPctHtml = (r)=>{
+    const target = donutCategory === 'Expense' ? homeBudgetTarget(r.subcategory) : 0;
+    if(target > 0){
+      const over = r.amount > target + 0.005;
+      return `<div class="breakdown-pct"${over ? ' style="color:var(--terracotta);font-weight:600;"' : ''}>${Math.round(r.amount / target * 100)}% of budget</div>`;
+    }
+    return `<div class="breakdown-pct">${r.pct.toFixed(1)}% of net</div>`;
+  };
   const listHtml = rows.map((r,i)=>`
-    <div class="breakdown-row" data-sub="${r.subcategory}">
+    <div class="breakdown-row${r.subcategory === donutSelSub ? ' sel' : ''}" data-sub="${r.subcategory}">
       <div class="breakdown-left">
         <div class="breakdown-swatch" style="background:${PALETTE[i % PALETTE.length]}"></div>
         <div class="breakdown-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${r.subcategory}${donutCategory === 'Expense' ? homeBudgetBadge(r.subcategory, r.amount) : ''}</div>
       </div>
       <div class="breakdown-right">
         <div class="breakdown-amt">${fmtMoney(r.amount)}</div>
-        <div class="breakdown-pct">${r.pct.toFixed(1)}% of net</div>
+        ${rowPctHtml(r)}
       </div>
+      <div class="breakdown-bar"><i style="width:${maxRowAmt > 0 ? Math.max(2, Math.round(Math.abs(r.amount) / maxRowAmt * 100)) : 0}%;background:${PALETTE[i % PALETTE.length]};"></i></div>
     </div>
   `).join('');
   document.getElementById('donutBreakdownList').innerHTML = listHtml;
   document.querySelectorAll('#donutBreakdownList .breakdown-row').forEach(row=>{
     row.addEventListener('click', ()=> openDetail(donutCategory, row.dataset.sub));
   });
+  applyDonutSelection = function(){
+    if(!donutChartInstance) return;
+    const ds = donutChartInstance.data.datasets[0];
+    ds.backgroundColor = sliceColors();
+    ds.offset = sliceOffsets();
+    donutChartInstance.update();
+    document.querySelectorAll('#donutBreakdownList .breakdown-row').forEach(r=> r.classList.toggle('sel', r.dataset.sub === donutSelSub));
+    const sel = rows.find(r=> r.subcategory === donutSelSub);
+    ctx.setAttribute('aria-label', sel ? `${sel.subcategory}: ${fmtMoney(sel.amount)}` : 'Breakdown donut chart by subcategory');
+  };
 }
 
 // Press-and-hold on a donut slice (not a plain tap) opens Detail — a
