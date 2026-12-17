@@ -1,4 +1,4 @@
-<!-- WEALTH.ME — v392 -->
+<!-- WEALTH.ME — v393 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -861,11 +861,6 @@ a.pp-link.btn{display:flex;align-items:center;justify-content:center;gap:8px;tex
   background:color-mix(in srgb, var(--sage) 14%, transparent);color:var(--navy);
 }
 .receipt-note.warn{background:color-mix(in srgb, var(--gold) 20%, transparent);}
-/* v392: type or keyboard-dictate the same one-sentence entry */
-.voice-text-row{display:flex;gap:8px;margin:0 0 12px;}
-.voice-text-row input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px;font-family:'Inter',sans-serif;background:var(--card);color:var(--navy);}
-.voice-text-row input:focus{outline:2px solid var(--navy);outline-offset:1px;}
-.voice-text-row .btn{flex:none;padding:0 18px;}
 /* v391: Speak entry while listening */
 .receipt-scan-btn.listening{border-style:solid;animation:voicePulse 1.3s ease-in-out infinite;}
 .receipt-scan-btn.listening svg{color:#E0674A;}
@@ -3174,7 +3169,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         <div id="refreshStatus" class="more-refresh-status"></div>
       </div>
 
-      <p class="muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterText">WealthMe · version 392</p>
+      <p class="muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterText">WealthMe · version 393</p>
     </section>
 
     <!-- ===== Settings Page (Subcategories, Debt Accounts) ===== -->
@@ -3222,7 +3217,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         </button>
       </div>
       <div class="desktop-only-block muted" id="refreshStatusDesktop" style="font-size:12px;margin-top:8px;text-align:center;min-height:18px;"></div>
-      <p class="desktop-only-block muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterTextDesktop">WealthMe · version 392</p>
+      <p class="desktop-only-block muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterTextDesktop">WealthMe · version 393</p>
     </section>
 
     <!-- ===== Privacy Page (Password) ===== -->
@@ -3477,6 +3472,8 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         <button class="btn btn-primary btn-block" id="startTourBtn">Take the Guided Tour</button>
         <!-- v296: video tutorial (tutorial.mp4 next to the app; loaded only when tapped) -->
         <button class="btn btn-block tut-video-btn" id="watchTutorialBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Watch the video tutorial <span>2 min</span></button>
+        <!-- v393: short Speak entry demo (speak_entry.mp4 next to the app; loaded only when tapped) -->
+        <button class="btn btn-block tut-video-btn" id="watchSpeakVideoBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Watch: Speak an entry <span>25 sec</span></button>
       </div>
 
       <div class="card help-card">
@@ -3923,10 +3920,6 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
             <span><b id="voiceEntryTitle">Speak entry</b><small id="voiceEntryHint">Say: expense, 45 dollars, groceries, yesterday</small></span>
           </button>
-          <div class="voice-text-row">
-            <input type="text" id="voiceTextInput" placeholder="Or type, or tap your keyboard’s mic" autocomplete="off" enterkeyhint="go" aria-label="Say or type the entry in one sentence">
-            <button type="button" class="btn btn-primary" id="voiceTextBtn">Fill</button>
-          </div>
           <div class="receipt-note" id="voiceNote" style="display:none;" aria-live="polite"></div>
         </div>
       </div>
@@ -4544,7 +4537,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
 // the "WEALTH.ME — vN" comment at the very top of this file. The Refresh
 // App button fetches the live file from GitHub and compares that comment's
 // number against this constant to detect whether an update is available.
-const APP_VERSION = 392;
+const APP_VERSION = 393;
 
 /* ---------- CATEGORY / SUBCATEGORY MAP ---------- */
 const CATEGORY_MAP = {
@@ -8655,9 +8648,7 @@ function voiceUiReset(show){
   voiceAbort();
   const n = document.getElementById('voiceNote');
   n.style.display = 'none'; n.textContent = '';
-  document.getElementById('voiceTextInput').value = '';
-  document.getElementById('voiceEntryBtn').style.display = VOICE_SR ? '' : 'none';   // typing / keyboard dictation works everywhere
-  document.getElementById('voiceEntryWrap').style.display = show ? '' : 'none';
+  document.getElementById('voiceEntryWrap').style.display = (show && VOICE_SR) ? '' : 'none';
 }
 function voiceApplyToForm(p){
   document.getElementById('entryType').value = p.cardType;      // before the category lists are built
@@ -8668,10 +8659,10 @@ function voiceApplyToForm(p){
   document.getElementById('entryNotes').value = p.notes;
   _receiptCtx = null;                                           // a spoken entry says nothing about a store
 }
-function voiceHandle(heard, typed){
+function voiceHandle(heard){
   const p = voiceParseEntry(heard, new Date());
   voiceApplyToForm(p);
-  const said = (typed ? 'Read: \u201c' : 'Heard: \u201c') + receiptEscape(heard) + '\u201d';
+  const said = 'Heard: \u201c' + receiptEscape(heard) + '\u201d';
   if(p.amount === null){
     voiceNote(said + '<br>I couldn\u2019t hear an amount. Type it in, or tap Speak entry and try again.', true);
   } else {
@@ -8726,17 +8717,6 @@ function voiceToggle(){
   catch(e){ _voiceRec = null; voiceNote('Couldn\u2019t start the microphone. Try again.', true); }
 }
 document.getElementById('voiceEntryBtn').addEventListener('click', voiceToggle);
-// v392: the same sentence typed, or dictated with the phone keyboard's own mic (no microphone permission asked by the app)
-function voiceFillFromText(){
-  const box = document.getElementById('voiceTextInput');
-  const text = box.value.trim();
-  if(!text){ voiceNote('Type or dictate the entry first, for example: expense, 45 dollars, groceries, yesterday.', true); box.focus(); return; }
-  voiceHandle(text, true);
-  box.value = '';
-  box.blur();
-}
-document.getElementById('voiceTextBtn').addEventListener('click', voiceFillFromText);
-document.getElementById('voiceTextInput').addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ e.preventDefault(); voiceFillFromText(); } });
 
 
 /* =========================================================
@@ -14231,6 +14211,7 @@ const TOUR_STEPS = [
   { view:'home', target:'#lineChart', title:'Daily cashflow', text:'Your running balance day by day through the month, so you can see when money is tight or flush.' },
   { view:'home', target:'#donutWrap', title:'Breakdown', text:'See where your Income, Expenses, or Investments are going by category. Use the tabs above the chart to switch. Tap a row below the chart to drill in \u2014 on the chart itself, press and hold a slice (a quick tap won\u2019t open anything, so you can\u2019t trigger it by accident).' },
   { view:'home', target:'#addFab', title:'Add an entry', text:'Tap + any time to add Income, an Expense, an Investment, or a Capital gain/loss. You\u2019ll set a date, category, amount, and whether it\u2019s Planned (not done yet) or Actual (done). Starting with an empty app? Make your first entry an Income entry (Actual) for the money you have available today \u2014 your balance builds on it from then on.' },
+  { view:'home', target:'#addFab', title:'Speak an entry \ud83c\udf99\ufe0f', text:'Prefer talking? Tap +, then Speak entry, and say the whole entry in one sentence \u2014 for example "expense, 45 dollars, groceries, yesterday". The form fills itself: check it, then tap Save. It needs an internet connection and microphone permission.' },
   { view:'home', target:'#notificationsBtn', title:'Notifications', text:'The bell shows anything Past Due or Due Today among your Planned entries. It greys out when there\u2019s nothing waiting on you.' },
   { view:'home', target:'#themeToggleBtn', title:'Light / dark mode', text:'Tap to switch the whole app between light and dark instantly.' },
   { view:'home', target:'#insightsFab', title:'Insights', text:'A deeper look at your spending \u2014 trends, cost-cutting ideas, and more, generated automatically from your entries.' },
@@ -14599,6 +14580,7 @@ DESK_MQ.addEventListener('change', updateSavedNote);
    ========================================================= */
 const TUTORIAL_VIDEO_URL = 'tutorial.mp4';
 // v297: install guides use the same popup
+const SPEAK_VIDEO_URL = 'speak_entry.mp4';   // v393
 const INSTALL_VIDEO_IOS_URL = 'install_iphone.mp4';
 const INSTALL_VIDEO_ANDROID_URL = 'install_android.mp4';
 function tutorialShowMsg(text){
@@ -14638,6 +14620,8 @@ document.getElementById('installVideoIos').addEventListener('click', (e)=>{ e.st
   openTutorialVideo(INSTALL_VIDEO_IOS_URL, 'Install on iPhone', 'How to add WealthMe to your Home Screen. Needs an internet connection.'); });
 document.getElementById('installVideoAndroid').addEventListener('click', (e)=>{ e.stopPropagation();
   openTutorialVideo(INSTALL_VIDEO_ANDROID_URL, 'Install on Android', 'How to add WealthMe to your home screen. Needs an internet connection.'); });
+document.getElementById('watchSpeakVideoBtn').addEventListener('click', ()=>
+  openTutorialVideo(SPEAK_VIDEO_URL, 'Speak an entry', 'A 25-second demo of Speak entry. Needs an internet connection.'));
 document.getElementById('tutorialClose').addEventListener('click', closeTutorialVideo);
 document.getElementById('tutorialModalOverlay').addEventListener('click', (e)=>{
   if(e.target.id === 'tutorialModalOverlay') closeTutorialVideo();
