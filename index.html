@@ -1,4 +1,4 @@
-<!-- WEALTH.ME — v391 -->
+<!-- WEALTH.ME — v392 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -861,6 +861,11 @@ a.pp-link.btn{display:flex;align-items:center;justify-content:center;gap:8px;tex
   background:color-mix(in srgb, var(--sage) 14%, transparent);color:var(--navy);
 }
 .receipt-note.warn{background:color-mix(in srgb, var(--gold) 20%, transparent);}
+/* v392: type or keyboard-dictate the same one-sentence entry */
+.voice-text-row{display:flex;gap:8px;margin:0 0 12px;}
+.voice-text-row input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px;font-family:'Inter',sans-serif;background:var(--card);color:var(--navy);}
+.voice-text-row input:focus{outline:2px solid var(--navy);outline-offset:1px;}
+.voice-text-row .btn{flex:none;padding:0 18px;}
 /* v391: Speak entry while listening */
 .receipt-scan-btn.listening{border-style:solid;animation:voicePulse 1.3s ease-in-out infinite;}
 .receipt-scan-btn.listening svg{color:#E0674A;}
@@ -3169,7 +3174,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         <div id="refreshStatus" class="more-refresh-status"></div>
       </div>
 
-      <p class="muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterText">WealthMe · version 391</p>
+      <p class="muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterText">WealthMe · version 392</p>
     </section>
 
     <!-- ===== Settings Page (Subcategories, Debt Accounts) ===== -->
@@ -3217,7 +3222,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         </button>
       </div>
       <div class="desktop-only-block muted" id="refreshStatusDesktop" style="font-size:12px;margin-top:8px;text-align:center;min-height:18px;"></div>
-      <p class="desktop-only-block muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterTextDesktop">WealthMe · version 391</p>
+      <p class="desktop-only-block muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterTextDesktop">WealthMe · version 392</p>
     </section>
 
     <!-- ===== Privacy Page (Password) ===== -->
@@ -3918,6 +3923,10 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
             <span><b id="voiceEntryTitle">Speak entry</b><small id="voiceEntryHint">Say: expense, 45 dollars, groceries, yesterday</small></span>
           </button>
+          <div class="voice-text-row">
+            <input type="text" id="voiceTextInput" placeholder="Or type, or tap your keyboard’s mic" autocomplete="off" enterkeyhint="go" aria-label="Say or type the entry in one sentence">
+            <button type="button" class="btn btn-primary" id="voiceTextBtn">Fill</button>
+          </div>
           <div class="receipt-note" id="voiceNote" style="display:none;" aria-live="polite"></div>
         </div>
       </div>
@@ -4535,7 +4544,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
 // the "WEALTH.ME — vN" comment at the very top of this file. The Refresh
 // App button fetches the live file from GitHub and compares that comment's
 // number against this constant to detect whether an update is available.
-const APP_VERSION = 391;
+const APP_VERSION = 392;
 
 /* ---------- CATEGORY / SUBCATEGORY MAP ---------- */
 const CATEGORY_MAP = {
@@ -8646,7 +8655,9 @@ function voiceUiReset(show){
   voiceAbort();
   const n = document.getElementById('voiceNote');
   n.style.display = 'none'; n.textContent = '';
-  document.getElementById('voiceEntryWrap').style.display = (show && VOICE_SR) ? '' : 'none';
+  document.getElementById('voiceTextInput').value = '';
+  document.getElementById('voiceEntryBtn').style.display = VOICE_SR ? '' : 'none';   // typing / keyboard dictation works everywhere
+  document.getElementById('voiceEntryWrap').style.display = show ? '' : 'none';
 }
 function voiceApplyToForm(p){
   document.getElementById('entryType').value = p.cardType;      // before the category lists are built
@@ -8657,10 +8668,10 @@ function voiceApplyToForm(p){
   document.getElementById('entryNotes').value = p.notes;
   _receiptCtx = null;                                           // a spoken entry says nothing about a store
 }
-function voiceHandle(heard){
+function voiceHandle(heard, typed){
   const p = voiceParseEntry(heard, new Date());
   voiceApplyToForm(p);
-  const said = 'Heard: \u201c' + receiptEscape(heard) + '\u201d';
+  const said = (typed ? 'Read: \u201c' : 'Heard: \u201c') + receiptEscape(heard) + '\u201d';
   if(p.amount === null){
     voiceNote(said + '<br>I couldn\u2019t hear an amount. Type it in, or tap Speak entry and try again.', true);
   } else {
@@ -8715,6 +8726,17 @@ function voiceToggle(){
   catch(e){ _voiceRec = null; voiceNote('Couldn\u2019t start the microphone. Try again.', true); }
 }
 document.getElementById('voiceEntryBtn').addEventListener('click', voiceToggle);
+// v392: the same sentence typed, or dictated with the phone keyboard's own mic (no microphone permission asked by the app)
+function voiceFillFromText(){
+  const box = document.getElementById('voiceTextInput');
+  const text = box.value.trim();
+  if(!text){ voiceNote('Type or dictate the entry first, for example: expense, 45 dollars, groceries, yesterday.', true); box.focus(); return; }
+  voiceHandle(text, true);
+  box.value = '';
+  box.blur();
+}
+document.getElementById('voiceTextBtn').addEventListener('click', voiceFillFromText);
+document.getElementById('voiceTextInput').addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ e.preventDefault(); voiceFillFromText(); } });
 
 
 /* =========================================================
