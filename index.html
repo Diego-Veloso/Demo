@@ -1,4 +1,4 @@
-<!-- WEALTH.ME — v395 -->
+<!-- WEALTH.ME — v396 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2615,6 +2615,27 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
   .topbar{align-items:flex-start;}
   .topbar > .logo{height:38px;}
 }
+
+/* v396 — guided sync setup */
+#syncGuideOverlay{z-index:3000;}
+#syncGuideOverlay > .modal{max-height:calc(100dvh - 40px);overflow-y:auto;}
+@media (min-width:900px){ #syncGuideOverlay > .modal{max-width:560px;} }
+.sg-dots{display:flex;gap:6px;margin:2px 0 14px;}
+.sg-dots i{flex:1;height:4px;border-radius:4px;background:var(--line);}
+.sg-dots i.on{background:var(--accent-blue);}
+.sg-step{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);}
+.sg-body h4{margin:4px 0 10px;font-size:19px;color:var(--navy);}
+.sg-body p,.sg-body li{font-size:14px;line-height:1.55;color:var(--navy);}
+.sg-body ol{margin:8px 0 8px;padding-left:20px;}
+.sg-body li{margin:5px 0;}
+.sg-tip{background:var(--sky-light);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--navy);margin:10px 0;}
+.sg-open{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:14px;padding:12px;border-radius:12px;background:var(--sky-light);color:var(--sky);margin:12px 0 4px;}
+.sg-copy{display:flex;gap:8px;align-items:center;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 12px;margin:8px 0;}
+.sg-copy code{flex:1;font-size:13px;word-break:break-all;color:var(--navy);}
+.sg-copy button{border:0;border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;background:var(--navy);color:#fff;cursor:pointer;}
+.sg-input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:13px;margin:6px 0 10px;background:var(--card);color:var(--navy);}
+.sg-nav{display:flex;gap:10px;margin-top:16px;}
+.sg-nav .btn{flex:1;}
 </style>
 
 </head>
@@ -3169,7 +3190,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         <div id="refreshStatus" class="more-refresh-status"></div>
       </div>
 
-      <p class="muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterText">WealthMe · version 395</p>
+      <p class="muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterText">WealthMe · version 396</p>
     </section>
 
     <!-- ===== Settings Page (Subcategories, Debt Accounts) ===== -->
@@ -3217,7 +3238,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         </button>
       </div>
       <div class="desktop-only-block muted" id="refreshStatusDesktop" style="font-size:12px;margin-top:8px;text-align:center;min-height:18px;"></div>
-      <p class="desktop-only-block muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterTextDesktop">WealthMe · version 395</p>
+      <p class="desktop-only-block muted" style="text-align:center;margin-top:16px;font-size:11px;" id="versionFooterTextDesktop">WealthMe · version 396</p>
     </section>
 
     <!-- ===== Privacy Page (Password) ===== -->
@@ -3434,16 +3455,14 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         <div class="section-title">Sync between devices</div>
         <p class="muted" style="font-size:13px;margin:0 0 8px;">Keep WealthMe up to date on all your phones and computers through your own Google Drive. Only WealthMe can see the file it saves there.</p>
         <div class="backup-status" id="syncStatusText" style="margin-bottom:10px;"></div>
-        <div id="syncCidBox" style="display:none;margin-bottom:10px;">
-          <p class="muted" style="font-size:12px;margin:0 0 6px;">One-time setup: paste the Google Client ID (see Help &rarr; Sync between devices).</p>
-          <input id="syncCidInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1234-abc.apps.googleusercontent.com" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:13px;margin-bottom:8px;">
-          <button class="btn btn-secondary" id="syncCidSave" style="width:100%;">Save Client ID</button>
-        </div>
+        <button class="btn btn-primary" id="syncGuideBtn" style="width:100%;display:none;">Set up Google Drive sync</button>
+        <p class="muted" id="syncGuideHint" style="font-size:12px;margin:8px 0 0;display:none;">Easy guided setup: 6 short steps, about 10 minutes, only once. Best done on a computer.</p>
         <button class="btn btn-primary" id="syncConnectBtn" style="width:100%;">Connect Google Drive</button>
         <div class="csv-row" id="syncActions" style="display:none;">
           <button class="btn btn-secondary" id="syncNowBtn">Sync now</button>
           <button class="btn btn-secondary" id="syncOffBtn">Disconnect</button>
         </div>
+        <button class="btn btn-link" id="syncGuideLink" style="display:none;background:none;border:0;color:var(--sky);font:inherit;font-size:12.5px;padding:10px 0 0;text-decoration:underline;cursor:pointer;">Setup steps / change Client ID</button>
       </div>
 
       <div class="card">
@@ -3539,6 +3558,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
         </div>
         <div class="accordion-body" id="acc-sync">
           <ul style="font-size:13px;line-height:1.8;margin:0;padding-left:18px;">
+            <li><strong>First time:</strong> the card shows <strong>Set up Google Drive sync</strong>. Tap it and follow the 6 on-screen steps (about 10 minutes, only once, best on a computer).</li>
             <li><strong>Turn it on:</strong> More &rarr; Data Management &rarr; Sync between devices &rarr; <strong>Connect Google Drive</strong>. Sign in with your Google account and allow WealthMe to keep its own file in your Drive.</li>
             <li><strong>Add another device:</strong> open WealthMe there, unlock it, and do the same steps with the <strong>same Google account</strong>. Your entries and settings appear after the first sync.</li>
             <li><strong>When it syncs:</strong> when you open the app, a few seconds after you change something, and whenever you tap <strong>Sync now</strong>. Changes made on two devices are merged entry by entry; if the same entry was edited on both, the newest edit wins.</li>
@@ -4267,6 +4287,17 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
   </div>
 
   <!-- ===== v316: Privacy Policy popup (shows privacy.html inside the app) ===== -->
+  <div class="modal-overlay" id="syncGuideOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Set up Google Drive sync</h3>
+        <button class="icon-btn" id="syncGuideClose" aria-label="Close setup guide">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="sg-body" id="syncGuideBody"></div>
+    </div>
+  </div>
   <div class="modal-overlay" id="policyModalOverlay">
     <div class="modal policy-modal">
       <div class="modal-header">
@@ -4571,7 +4602,7 @@ button.chip-tone.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--skin-blue);
 // the "WEALTH.ME — vN" comment at the very top of this file. The Refresh
 // App button fetches the live file from GitHub and compares that comment's
 // number against this constant to detect whether an update is available.
-const APP_VERSION = 395;
+const APP_VERSION = 396;
 
 /* ---------- CATEGORY / SUBCATEGORY MAP ---------- */
 const CATEGORY_MAP = {
@@ -15301,11 +15332,14 @@ function syncAgo(t){
 function syncRender(){
   const st = document.getElementById('syncStatusText'); if(!st) return;
   const m = syncMeta(), has = !!syncCid();
-  document.getElementById('syncCidBox').style.display = has ? 'none' : 'block';
-  document.getElementById('syncConnectBtn').style.display = m.on ? 'none' : 'block';
+  const _cidConst = !!GDRIVE_CLIENT_ID;
+  document.getElementById('syncGuideBtn').style.display = (!has) ? 'block' : 'none';
+  document.getElementById('syncGuideHint').style.display = (!has) ? 'block' : 'none';
+  document.getElementById('syncGuideLink').style.display = (has && !_cidConst) ? 'block' : 'none';
+  document.getElementById('syncConnectBtn').style.display = (m.on || !has) ? 'none' : 'block';
   document.getElementById('syncActions').style.display = m.on ? 'flex' : 'none';
   let t;
-  if(!has) t = 'Not set up yet';
+  if(!has) t = 'Not set up yet. Tap the button below for a short guided setup.';
   else if(!m.on) t = 'Off';
   else if(_syncMsg) t = _syncMsg;
   else t = 'On' + (m.last ? ' \u00b7 last synced ' + syncAgo(m.last) : '');
@@ -15320,14 +15354,12 @@ function syncStartup(){
 (function(){
   const b = id=> document.getElementById(id);
   if(b('syncConnectBtn')){
-    b('syncCidSave').addEventListener('click', ()=>{
-      const v = b('syncCidInput').value.trim();
-      if(!/\.apps\.googleusercontent\.com$/.test(v)){ showToast('That does not look like a Client ID'); return; }
-      try{ localStorage.setItem('wealthme_gdrive_cid', v); }catch(e){}
-      showToast('Client ID saved'); syncRender();
-    });
+    b('syncGuideBtn').addEventListener('click', ()=> sgOpen(0));
+    b('syncGuideLink').addEventListener('click', ()=> sgOpen(0));
+    b('syncGuideClose').addEventListener('click', sgClose);
+    b('syncGuideOverlay').addEventListener('click', (e)=>{ if(e.target.id === 'syncGuideOverlay') sgClose(); });
     b('syncConnectBtn').addEventListener('click', async ()=>{
-      if(!syncCid()){ showToast('Paste the Client ID first'); return; }
+      if(!syncCid()){ sgOpen(0); return; }
       if(!navigator.onLine){ showToast('You are offline'); return; }
       try{ await syncGetToken(true); }
       catch(e){ showToast(e.message === 'offline' ? 'Could not reach Google' : 'Sign-in was cancelled'); return; }
@@ -15352,6 +15384,50 @@ function syncStartup(){
   init = function(){ const r = _initOrig.apply(this, arguments); try{ syncStartup(); }catch(e){} return r; };
 })();
 
+
+/* ---- v396: guided setup (Google Cloud, once) ---- */
+var _sgI = 0;
+var SG_STEPS = [
+  {t:'Before you start', b:()=>'<p>With Google Drive connected, your entries and settings show up on all your devices. It uses <b>your own</b> Google Drive, and WealthMe can only see the one file it creates.</p><p>To allow this, Google asks you to create a free &ldquo;key&rdquo; for the app. It takes <b>6 short steps</b>, about 10 minutes, and you only do it <b>once</b>.</p><div class="sg-tip">Tip: do this on a computer. Keep this app open and let the Google links open in another tab.</div>'},
+  {t:'Create a project', u:'https://console.cloud.google.com/projectcreate', l:'Open &ldquo;New project&rdquo;', b:()=>'<ol><li>Sign in with the Google account where you want your file kept.</li><li>In <b>Project name</b>, type <b>WealthMe</b>.</li><li>Tap <b>Create</b> and wait a few seconds.</li><li>At the top of the page, check that the project <b>WealthMe</b> is selected.</li></ol><div class="sg-tip">If Google asks you to accept the Terms of Service, accept. No credit card is needed.</div>'},
+  {t:'Turn on the Google Drive API', u:'https://console.cloud.google.com/apis/library/drive.googleapis.com', l:'Open &ldquo;Google Drive API&rdquo;', b:()=>'<ol><li>Check that the project <b>WealthMe</b> is selected at the top.</li><li>Tap the blue <b>Enable</b> button.</li></ol>'},
+  {t:'Set up the permission screen', u:'https://console.cloud.google.com/auth/overview', l:'Open &ldquo;Google Auth Platform&rdquo;', b:()=>'<ol><li>Tap <b>Get started</b>.</li><li><b>App name:</b> WealthMe. <b>Support email:</b> your email. Tap <b>Next</b>.</li><li><b>Audience:</b> choose <b>External</b>. Tap <b>Next</b>.</li><li><b>Contact information:</b> your email. Tap <b>Next</b>.</li><li>Agree to the policy and tap <b>Create</b>.</li></ol>'},
+  {t:'Add yourself as a test user', u:'https://console.cloud.google.com/auth/audience', l:'Open &ldquo;Audience&rdquo;', b:()=>'<ol><li>Scroll down to <b>Test users</b>.</li><li>Tap <b>+ Add users</b>.</li><li>Type your Google email and tap <b>Save</b>.</li></ol><div class="sg-tip">Leave the app in <b>Testing</b> mode. You do not need to publish it or ask Google to verify it when only you use it.</div>'},
+  {t:'Create the Client ID', u:'https://console.cloud.google.com/auth/clients/create', l:'Open &ldquo;Create client&rdquo;', b:()=>{
+    const o = /^https:/.test(location.origin) ? '<div class="sg-copy"><code>'+location.origin+'</code><button type="button" id="sgCopyBtn">Copy</button></div>' : '<div class="sg-tip">Open WealthMe from its published address (starting with https://) to see the address to paste here.</div>';
+    return '<ol><li><b>Application type:</b> <b>Web application</b>.</li><li><b>Name:</b> WealthMe.</li><li>Under <b>Authorized JavaScript origins</b>, tap <b>+ Add URI</b> and paste this address:</li></ol>'+o+'<ol start="4"><li>Leave <b>Authorized redirect URIs</b> empty and tap <b>Create</b>.</li><li>Copy the <b>Client ID</b> shown. It ends in <b>.apps.googleusercontent.com</b>.</li></ol>'; }},
+  {t:'Paste the Client ID and connect', b:()=>'<p>Paste the Client ID you copied:</p><input class="sg-input" id="sgCid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456-abc.apps.googleusercontent.com" value="'+(syncCid().replace(/"/g,''))+'"><button class="btn btn-primary" id="sgSaveBtn" style="width:100%;">Save and connect</button><div class="sg-tip">In the Google window, choose your account. If you see <b>&ldquo;Google hasn&rsquo;t verified this app&rdquo;</b>, that is normal (it is your own app, in testing): tap <b>Continue</b> and allow access.</div>'}
+];
+function sgOpen(i){
+  _sgI = Math.max(0, Math.min(SG_STEPS.length - 1, i || 0)); sgRender();
+  document.getElementById('syncGuideOverlay').classList.add('active');
+}
+function sgClose(){ document.getElementById('syncGuideOverlay').classList.remove('active'); }
+function sgRender(){
+  const s = SG_STEPS[_sgI], last = SG_STEPS.length - 1;
+  const dots = SG_STEPS.map((_, j)=> '<i class="' + (j <= _sgI ? 'on' : '') + '"></i>').join('');
+  document.getElementById('syncGuideBody').innerHTML =
+    '<div class="sg-dots">' + dots + '</div><div class="sg-step">' + (_sgI === 0 ? 'Introduction' : 'Step ' + _sgI + ' of ' + last) + '</div><h4>' + s.t + '</h4>' + s.b() +
+    (s.u ? '<a class="sg-open" href="' + s.u + '" target="_blank" rel="noopener">' + s.l + ' &#8599;</a>' : '') +
+    '<div class="sg-nav">' + (_sgI ? '<button class="btn btn-secondary" id="sgPrev">&lsaquo; Back</button>' : '') + (_sgI < last ? '<button class="btn btn-primary" id="sgNext">' + (_sgI ? 'Done, next &rsaquo;' : 'Start &rsaquo;') + '</button>' : '') + '</div>';
+  const g = id=> document.getElementById(id);
+  if(g('sgPrev')) g('sgPrev').onclick = ()=>{ _sgI--; sgRender(); };
+  if(g('sgNext')) g('sgNext').onclick = ()=>{ _sgI++; sgRender(); document.querySelector('#syncGuideOverlay .modal').scrollTop = 0; };
+  if(g('sgCopyBtn')) g('sgCopyBtn').onclick = async ()=>{
+    try{ await navigator.clipboard.writeText(location.origin); }
+    catch(e){ const t = document.createElement('textarea'); t.value = location.origin; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); }catch(_){} t.remove(); }
+    showToast('Address copied');
+  };
+  if(g('sgSaveBtn')) g('sgSaveBtn').onclick = ()=>{
+    const v = g('sgCid').value.trim();
+    if(!/\.apps\.googleusercontent\.com$/.test(v)){ showToast('That does not look like a Client ID'); return; }
+    try{ localStorage.setItem('wealthme_gdrive_cid', v); }catch(e){}
+    sgClose(); syncRender();
+    const m = syncMeta();
+    if(!m.on) document.getElementById('syncConnectBtn').click(); else syncNow(true);
+  };
+}
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && document.getElementById('syncGuideOverlay').classList.contains('active')) sgClose(); });
 </script>
 
 <!-- ===== Guided Tour overlay ===== -->
